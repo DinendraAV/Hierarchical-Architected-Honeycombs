@@ -1,6 +1,6 @@
 # Handoff: Hierarchical Honeycomb Journal Paper (numerical side)
 
-Last updated: 8 December 2026, after run `HHC1_planestrain_tie_r1` (failed at 12.3% strain) and before run `HHC1_planestrain_tie_r2`.
+Last updated: 9 December 2026: Explicit run 3 settings agreed and script `HHC1_planestrain_tie_exp_r3.py` written; not yet run.
 First prepared: 7 December 2026. Covers everything from the start of the project (October 2026).
 
 Master copy: project docs, `claude/handoff.md`. It is updated after every run is checked, whether the run completed or failed (Section 9).
@@ -14,10 +14,11 @@ Tags: [Certain] = read from run files, scripts or the repo. [Likely] = inference
 ## 0. Where things stand
 
 1. **Baseline analysis setup is fixed.** Prof. Lomazzi chose run `PS_v5_C30_tie_t161_ctrl_12` (RHC, closed core, TIE platens, Abaqus/Standard implicit dynamic quasi-static, contact stabilization on core self-contact). It is the default for every run of every HHC specimen. Only the mesh (geometry dependent) differs. (Decided 7 December.)
-2. **HHC-1 run 1 (`HHC1_planestrain_tie_r1`) failed at 12.3% nominal strain** (Section 5). Instability (negative eigenvalues) from about 12.1%, then excessive distortion at the sharp spoke–ring slot corners and divergence. Self-contact was not the cause. Results up to 12.3% are in the .odb and usable.
-3. **Next: run 2 (`HHC1_planestrain_tie_r2`)** = r1 with a 0.05 mm fillet on every slot corner. Script written and self-checked, not yet run in Abaqus (Section 5.3).
-4. **HHC-2 and HHC-3 have no run script yet.** They follow once HHC-1 runs through.
-5. **Still unresolved** (Section 7): the baseline RHC is at T = 1.608 / 30% density while the HHC host is at T = 1.2 and HHC-1 is at 65.5% (with plates). The HHC-1 curve is not a like-for-like comparison with the baseline curve.
+2. **HHC-1 failed twice in implicit** (Section 5). r1 (sharp corners) stopped at 12.3% strain at a real buckling mode: the user confirmed the **plug rotates on its spokes** in the r1 .odb. r2 (0.05 mm corner fillets) stopped at 6.8% from a **meshing error**: the fillet arcs were seeded like straight edges and produced 3,973 elements under 0.03 mm (smallest 0.0047 mm).
+3. **Inference:** implicit quasi-static cannot pass the plug-rotation bifurcation at about 12% strain in the perfect geometry. [Likely]
+4. **Decision (9 December, user): run HHC-1 directly in Abaqus/Explicit**, without changing geometry (locked r1 design, sharp corners), material, friction, TIE or BCs. Explicit needs a different element (CPE4R), mass scaling and a shorter step time. The RHC is not rerun in Explicit for now (user's call). Settings agreed and script written (Section 5.3); not yet run.
+5. **HHC-2 and HHC-3 have no run script yet.** They follow once HHC-1 runs through; the same instability is expected there.
+6. **Still unresolved** (Section 7): the baseline RHC is at T = 1.608 / 30% density while the HHC host is at T = 1.2 and HHC-1 is at 65.5% (with plates). The HHC-1 curve is not a like-for-like comparison with the baseline curve.
 
 ---
 
@@ -225,26 +226,101 @@ Progress: `Get-Content E:\temporary\<job>.sta -Wait -Tail 20` in PowerShell. Fin
 - dynamic application `MODERATE_DISSIPATION` instead of `QUASI_STATIC` (inertia helps through buckling);
 - global stabilization (static step with a damping factor; ALLSD/ALLIE must then be shown small).
 
-### 5.2 Run 2: `HHC1_planestrain_tie_r2` — script ready, NOT YET RUN
+### 5.2 Run 2: `HHC1_planestrain_tie_r2` (8 December 2026) — FAILED at 6.8% strain
 
 **Changes vs r1 (only these):**
-- `SLOT_FILLET = 0.05` mm on every slot corner (r1: 0.0). The fillet fits every slot, including the clipped half-cell slots (checked by the script).
-- The slot-edge seed now picks both straight edges and fillet arcs: 2,752 edges (r1: 1,376).
-- Face area 2179.6026 mm² (+1.24 mm², +0.06%; fillets add material at the void corners), rho 0.6434 lattice / 0.6555 with plates, MASS_T = 2179.6026 × 1.22e-9 = 2.6591e-6 t (the script prints the exact value).
+- `SLOT_FILLET = 0.05` mm on every slot corner (r1: 0.0). The fillet fits every slot, including the clipped half-cell slots.
+- The slot-edge seed picks straight edges and fillet arcs: 2,752 edges (r1: 1,376).
+- Face area 2179.6026 mm² (+0.06%), rho 0.6434 lattice / 0.6555 with plates.
 
-**What to check when it runs:**
-- the element count (expect somewhat more than r1, because of the arc seeds) and the number of pre-run distorted elements (should fall well below 1,365);
-- whether the run gets past 12.3% strain;
-- if it fails again, whether the failure site moves away from the spoke–ring corners. If it does not move and negative eigenvalues come first, the corner was not the root cause, and the next candidate is the dynamic application (Section 5.1, set aside options).
+Script `HHC1_planestrain_tie_r2.py`. The data check was run from the CAE Job Manager by accident (20:44); the analysis was then started from the command line with `continue` on the same input. Both used the same .inp, so this has no effect. [Certain]
 
----
+**Model** [Certain]: 180,084 CPE4H elements, 194,150 nodes, 683,560 variables. **238 elements flagged distorted before the run (r1: 1,365)**: the fillets fixed the initial corner quality. Mass 2.6593218e-6 t. Expected data-check warning present: "no initial stabilization ... minimum clearance 0.15612 is greater than the damping range 0.11287".
+
+**Outcome** [Certain]:
+
+| Item | Value |
+|---|---|
+| Started / wallclock | 20:49:01, 4,991 s (1 h 23 min) |
+| Last converged increment | 130, step time 46.8 s = 3.90 mm travel = **6.8% nominal strain** (r1: 12.3%) |
+| Increments 1 to 130 | no cutbacks, 1 to 4 iterations each (r1 at the same strain: 2), no warnings |
+| Failing increment | 131: negative eigenvalue from its first iteration (first and only negative-eigenvalue warnings of the run: 37), 8 iterations with the residual oscillating without converging, then 11 cutbacks to the 3.6e-7 s minimum |
+| Excessive distortion | attempts 5 to 7 of increment 131: 7,704, then 831, then 28 integration points |
+| Termination | "time increment required is less than the minimum specified"; solution diverging |
+| Self-contact | **no penetration or contact messages in the whole .msg**: no slot had closed by 6.8% strain |
+| CPU | 6,956 s total, of which 3,591 s system time (52%) |
+
+**Findings:**
+- **The r2 failure was a meshing artefact, not the r1 buckling mode.** [Likely] Evidence [Certain]:
+  - r1 showed no instability at all at 6.8% strain; a 0.05 mm fillet cannot move a cell-buckling point from about 12% to 6.8%.
+  - r2's mesh had far smaller elements: smallest edge 0.0047 mm (r1: 0.015 mm); 3,973 elements with an edge under 0.03 mm (r1: 338). The 0.05 mm fillet arcs (0.05 to 0.1 mm long) were seeded at 0.13 mm with curvature refinement, which chopped them into tiny elements. This was an error in the r2 script.
+  - In the failing increment, each cutback attempt distorted a different region (attempt 5: x 10.7 to 28.5 mm, y 26 to 44 mm; attempt 6: x 33.9 to 43.8 mm; attempt 7: one small spot), the signature of Newton divergence on ill-conditioned tiny hybrid elements, not of one collapse mode.
+- **No rotation in the r2 .odb** (checked by the user). Expected either way: the r2 instability began inside the failed increment, and the .odb stores only converged increments. [Certain]
+- **r1 mechanism confirmed:** the user saw the plug rotation in the r1 .odb. r1 had 5 converged increments (231 to 235) after the first negative eigenvalue, so the mode was saved. The rotation shears the spoke–ring corners, which is where r1's elements failed. [Certain for the rotation; Likely that it caused the failure]
+- Contact is excluded as a cause in both runs (r2 had no contact messages at all). [Certain]
+- An earlier version of this entry read r2 as the same bifurcation as r1 in another cell; that reading was wrong and is withdrawn.
+- Usable results: the r2 .odb (429 MB) holds the response to 6.8% strain. MASS_T = 2.6593218E-06, H = 57.1629, W = 56.2050, GAP_TOP = 0.0. Not yet extracted. Overlaying r1 and r2 up to 6.8% would show whether the fillet changed the pre-buckling response (expected: negligible).
+
+### 5.3 Run 3: `HHC1_planestrain_tie_exp_r3`, Abaqus/Explicit — script ready, NOT YET RUN
+
+**Decision (user):** run HHC-1 directly in Explicit, keeping geometry, material, friction, TIE, BCs and travel. If HHC-1 runs, the RHC is expected to run too, so no RHC Explicit run for now. The implicit options (imperfection, MODERATE_DISSIPATION) are set aside.
+
+**User's reasons, assessed:** TIE removes the platen contact problems of October (flush platens, 18 intersections) [Certain]; the closed plates remove lateral sliding [Certain]; true 2D CPE4R removes the depth hourglass modes of the October 50 mm single-layer C3D8R slice (element aspect up to 200), the first suspect for the October energy event [Likely]. Unchanged by 2D: the stable increment is set by element size, and CPE4R still has in-plane hourglass modes. [Certain]
+
+**Lessons from the October/November Explicit runs and what is done now:**
+
+| October/November | Now |
+|---|---|
+| 1000 mm/s: KE/IE 1.3, invalid. Rate study (constant speed): KE/IE 0.264 / 0.047 / 0.018 at 212 / 85 / 53 mm/s | Average 85 mm/s or lower, smooth start; KE/IE gate below 5% |
+| Flush platens gave 18 surface intersections | TIE, no platen contact |
+| Amplitude end time differed from step time; RP DOFs not fixed in every step | Script sets amplitude time = step time and fixes all RP DOFs in the initial step |
+| 50 mm-deep single-layer C3D8R slice: ALLAE/IE 0.222 / 0.106 / 0.058 at 0.5 / 0.33 / 0.25 mm (4 elements across the 1 mm wall) | 2D CPE4R, enhanced hourglass; webs 0.588 mm at 0.13 mm = about 4.5 elements across, so expect ALLAE/IE near 5% [Likely] |
+| ALLAE went negative at 12.4% strain (energy event at 13.8%, buckling onset), never fully diagnosed | Main remaining risk, because HHC-1 buckles near 12% too. Watch the sign of ALLAE and ETOTAL; fallback CPE6M (modified triangles, no hourglass) |
+| Mass scaling added +122% to +164% mass | r1 mesh at target 5e-8 s adds 0.9% (13,242 elements scaled) [Certain, computed from the r1 .inp] |
+| SIGTERM kills: closed command window, Windows sleep | Run from the Abaqus Command window, keep the PC awake |
+| Restart patch overwritten by the data check (Claude's bug) | Any keyword additions written into the model keywords at build, as with the stabilization lines |
+| Energy drift in long single-precision runs | Double precision |
+
+**Mass-scaling options on the r1 mesh** [Certain, computed; characteristic length approximated from the element geometry]: unscaled stable increment 1.55e-8 s (smallest element 0.015 mm, wave speed 9.7e5 mm/s). Target 5e-8 s: 0.9% added mass. 1e-7 s: 38%. 2e-7 s: 345%. The r2 mesh is worse (unscaled 4.9e-9 s; 2.8% added at 5e-8 s).
+
+**Agreed settings (user, 9 December):** pilot to **20% nominal strain**, **60 mm/s**, **restart requests on**, **r1 geometry** (sharp corners).
+
+| Item | r3 setting |
+|---|---|
+| Script | `HHC1_planestrain_tie_exp_r3.py` (geometry, mesh seeds, part, platens and assembly code identical to r1) |
+| Geometry / mesh | r1: sharp slot corners; 0.30 mm global, 0.13 mm on all 1,376 slot edges (r1 gave 154,349 elements) |
+| Element | CPE4R, Explicit library, enhanced hourglass control, distortion control default (on for hyperelastic) |
+| Material | unchanged (C10 = 11.2416, D1 = 0.001791, rho 1.22e-9) |
+| Contact | general contact, included pair S_HC self only; same property (penalty friction 0.3, hard normal) |
+| Platens / BCs | TIE as before; bottom RP fixed; top RP U1, UR3 fixed; top V2 = −60 mm/s with a smooth-step ramp over 0.01 s, then constant |
+| Travel / step | 11.4326 mm = 20% of H = 57.1629 mm; step time 0.19554 s |
+| Mass scaling | semi-automatic, at the beginning, below minimum, target 5e-8 s (about 0.9% added mass expected) |
+| Increments | about 3.9e6 |
+| Precision | double: set on the command line with `double=both` (the CAE job setting is not used for command-line runs) |
+| Restart | 40 intervals, overlay (written into the model at build, so the data check cannot drop it) |
+| Output | field U, V, RF, S, LE (100 intervals); history ALLAE, ALLIE, ALLKE, ALLSE, ALLVD, ALLDC, ALLFD, ALLWK, ETOTAL and platen U1, U2, RF1, RF2 (1000 intervals) |
+| Dropped (Standard only) | `*Contact Controls ... stabilize`, `*Controls` I_A line, CPE4H; the script checks the .inp does not contain them |
+
+Commands (Abaqus Command window, `cd /d E:\temporary`):
+```
+abaqus job=HHC1_planestrain_tie_exp_r3 datacheck cpus=4 double=both interactive
+abaqus job=HHC1_planestrain_tie_exp_r3 continue cpus=4 double=both interactive
+abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   (only if the run is killed)
+```
+
+**Gates:** KE/IE < 5% (where IE > 5% of its maximum), ALLAE/IE < 5% (10% if defended) and ALLAE never negative, |ETOTAL|/IE < 1%, PERCENT CHNG MASS about 1%. Also check ALLDC (distortion control) and ALLVD (bulk viscosity) stay small.
+
+**Run time:** [Guessing] roughly 10 to 25 h, from the October slice rate.
+
+**What to look for:** whether the plug rotation (about 12% strain in r1) passes without an energy event; the force–displacement curve against r1 up to 12% (should agree closely if inertia is small).
 
 ## 6. Plan
 
-1. Run r2 (data check, then full run). Update this file with the result.
-2. Extract r1 to 12.2% strain for the report to Lomazzi.
-3. If HHC-1 runs through: write the HHC-2 and HHC-3 run scripts on the same pattern (fillet decision carries over).
-4. Settle the comparison basis (Section 7) before the paper's comparison is framed.
+1. Build r3 in CAE, check the printout, data check, then run (Section 5.3).
+2. Check the Explicit run against the energy gates; extract the response through the plug-rotation event.
+3. Extract r1 (to 12.2%) and r2 (to 6.8%) for the report to Lomazzi; overlay them.
+4. If HHC-1 runs through: write the HHC-2 and HHC-3 run scripts on the same pattern (fillet decision carries over).
+5. Settle the comparison basis (Section 7) before the paper's comparison is framed.
 
 ---
 
@@ -261,8 +337,8 @@ Progress: `Get-Content E:\temporary\<job>.sta -Wait -Tail 20` in PowerShell. Fin
 
 | # | Item | Owner |
 |---|---|---|
-| 1 | Run r2 and report | Dinendra |
-| 2 | Extract r1 (to 12.2% strain) for the report to Lomazzi | Dinendra |
+| 1 | Run r3 (Explicit, 20% strain) and report | Dinendra |
+| 2 | Extract r1 (to 12.2%) and r2 (to 6.8%) for the report to Lomazzi | Dinendra |
 | 3 | Decide RHC re-baseline at D = 9.801, T = 1.2 | Dinendra / Lomazzi |
 | 4 | Decide equal-density strategy | Dinendra / Lomazzi |
 | 5 | HHC-2 and HHC-3 run scripts (after HHC-1 runs through) | Claude |
@@ -272,8 +348,9 @@ Progress: `Get-Content E:\temporary\<job>.sta -Wait -Tail 20` in PowerShell. Fin
 | 9 | Confirm HHC-2 middle ring diameter (5.5 vs 5 mm) and flexural-specimen wall (1 vs 0.5 mm) with the CAD author | Dinendra |
 | 10 | Prony series (deferred); TPU coupon data at 5 and 500 mm/min | Lomazzi |
 | 11 | Printability of 0.44 mm slots, 0.588 mm webs and 0.05 mm corner radii in TPU 95A | Lomazzi |
-| 12 | Commit `HHC1_planestrain_tie_r1.py` and `_r2.py` to the repo (not yet committed) | Dinendra |
-| 13 | High system time in r1 (46% of CPU): possibly disk I/O; check if run time becomes a problem | Dinendra / Claude |
+| 12 | Commit `HHC1_planestrain_tie_r1.py`, `_r2.py` and `_exp_r3.py` to the repo (not yet committed) | Dinendra |
+| 12a | Run the data check from the command line only (r2's was started from the CAE Job Manager by accident; harmless) | Dinendra |
+| 13 | High system time (r1 46%, r2 52% of CPU): possibly disk I/O; check if run time becomes a problem | Dinendra / Claude |
 | 14 | Validation against experiment: nothing validated yet | both |
 
 ---
