@@ -1,10 +1,6 @@
 # Handoff: Hierarchical Honeycomb Journal Paper (numerical side)
 
-<<<<<<< Updated upstream
-Last updated: 15 December 2026: Explicit r3 interrupted at 14.0% strain; field frames to 13.8% extracted (energies lost). r4 with faster loading proposed. New run-agnostic extraction and plotting scripts (v2), strain on specimen height.
-=======
-Last updated: 15 December 2026, evening: r4 completed and validated; material-model and Prony discussion added (5.5); summary prepared for the meeting with Lomazzi.
->>>>>>> Stashed changes
+Last updated: 15 December 2026, night: meeting held (Lomazzi will print the specimens, run coupon tests, supply a material card); STL files of RHC baseline, HHC-1, HHC-2, HHC-3 at 55 mm made (5.6).
 First prepared: 7 December 2026. Covers everything from the start of the project (October 2026).
 
 Master copy: project docs, `claude/handoff.md`. It is updated after every run is checked, whether the run completed or failed (Section 9).
@@ -383,11 +379,7 @@ abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   
 - Validation built in: r4 must reproduce r3's curve (60 mm/s) up to 13.8%, and r1's (implicit, true 5 mm/min) up to 12%. Top–bottom force balance and KE/IE checked from the r4 history.
 - r3 is not recovered; its frames serve as the 60 mm/s reference.
 
-<<<<<<< Updated upstream
-### 5.4 Run 4: `HHC1_planestrain_tie_exp_r4`, Abaqus/Explicit at 350 mm/s — script ready (15 December), NOT YET RUN
-=======
 ### 5.4 Run 4: `HHC1_planestrain_tie_exp_r4`, Abaqus/Explicit at 350 mm/s (15 December) — COMPLETED to 20% lattice strain
->>>>>>> Stashed changes
 
 **Change vs r3 (only this):** platen speed 350 mm/s (r3: 60 mm/s). Chosen over the proposed 300 mm/s so the run ends before 19:30 the same day, for the meeting with Lomazzi. Everything else identical: r1 geometry with sharp corners, mesh, CPE4R enhanced, mass scaling fixed at the beginning (5e-8 s, 5.13% added mass), general contact, TIE, restart, double precision, travel 11.4326 mm (20% lattice, 19.3% specimen strain).
 
@@ -395,13 +387,6 @@ abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   
 - Estimated run time about 6 h (r3: 8.9e6 increments to 20% at 60 mm/s; at 350 mm/s about 1.5e6, at the measured 70 increments per second). [Likely]
 - Expected KE/work about 3e-4 (34 times r3's). [Likely]
 - **Checks:** reproduce r3 to 13.4% and r1 to 7.5% specimen strain; ALLAE/ALLIE and ALLDC/ALLIE from the history output; top–bottom force balance.
-<<<<<<< Updated upstream
-- Run commands as for r3, with `exp_r4`. Extract with `extract_results_v2.py`, plot with `plot_results_v2.py HHC1_planestrain_tie_r1 HHC1_planestrain_tie_exp_r3 HHC1_planestrain_tie_exp_r4`.
-
-## 6. Plan
-
-1. Run r4 (Section 5.4, 350 mm/s, about 6 h); compare with r1 and r3; check its energy ratios.
-=======
 **Outcome (15 December)** [Certain, from the .sta and `extract_results_v2.py`]:
 - Started 10:59 local. The Abaqus Command window was closed by accident at 12:27 (step time 0.01789 s, 7.9% lattice strain); recovered from the restart written at that same increment (`recover`, about 12:46); **completed successfully at 18:14**. 1,713,411 increments, 19,672 s solver wallclock. Stable increment fell from 4.5e-8 to 1.09e-8 s (corner elements 10701, 11476). Added mass 5.13%.
 - **History output: kept from 0.01887 s (8.25% specimen strain) to the end, 500 points; the history between 0 and 0.0179 s was lost with the closed window** (only t = 0 survived). The extractor drew a straight line across that gap, so r4's force below 8.25% and its `work_mJ` are not valid; ALLIE and everything from 8.25% on are. For the plots the t = 0 row and the pre-gap lateral frames were removed (copies in Claude's workspace, originals unchanged in `E:\temporary`). Field frames 0 to 100 are all in the .odb, so the early part can be re-extracted from frames if needed.
@@ -424,10 +409,24 @@ abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   
 - **Conflict:** a Prony series makes the rate scaling of r3/r4 invalid (Explicit at 350 mm/s would see an artificial strain rate); a viscoelastic quasi-static run would have to run at the true 5 mm/min, which is impractical in Explicit and brings back the implicit buckling problem. [Certain]
 - **Proposal to Lomazzi:** quasi-static runs stay rate-independent, with the hyperelastic model calibrated to his 5 mm/min coupon curve (the relaxed response); Prony terms are added for the 500 mm/min and impact cases. Ways to get Prony terms: (1) published relaxation or DMA data for printed TPU 95A in the seconds-to-hours range, fitted by least squares; (2) let Abaqus fit them from relaxation, creep or frequency data given directly in the material definition; (3) best: his coupons at 5 and 500 mm/min (inverse fit of 1 to 2 terms), plus one stress-relaxation hold (for example 10% strain, 10 to 30 min).
 
+### 5.6 Meeting with Lomazzi (15 December) and STL files for printing
+
+- **Outcome (user's report):** Lomazzi reviewed the HHC-1 runs and was pleased. He will print the specimens, run coupon tests and provide a **material card**; he asked for the specimens as STL files and suggested near-cubic specimens.
+- **STL files (15 December):** made by `make_stl.py` (to be committed to `Codes/Helpers/`) from the project's own 2D geometry code, extruded to **55 mm** out of plane (specimens about 56 × 59 × 55 mm). In-plane x–y as in the models (load along y, origin at the bottom-left of the lattice, plates at y = −1 to 0 and 57.16 to 58.16), extrusion along z. Units mm, binary STL.
+
+| File | Geometry | Solid area (mm²) | Volume (cm³) | Mass at 1.22 g/cm³ |
+|---|---|---|---|---|
+| `RHC_baseline_T1p608_extruded_55mm.stl` | baseline RHC, D = 9.393, T = 1.608, hole fillets R 0.5 | 1004.8 | 55.26 | about 67 g |
+| `HHC1_extruded_55mm.stl` | locked HHC-1, T = 1.2, sharp corners | 2178.4 | 119.81 | about 146 g |
+| `HHC2_extruded_55mm.stl` | locked HHC-2 | 2068.8 | 113.78 | about 139 g |
+| `HHC3_extruded_55mm.stl` | locked HHC-3 | 1991.7 | 109.54 | about 134 g |
+
+  All four are watertight; volume equals 2D area × 55 mm to 0.001%. Fillet arcs (RHC only) as 3° chords. [Certain]
+- Not sent: an RHC at T = 1.2 (not decided). The material card will replace the placeholder neo-Hookean model; re-run HHC-1 (r4 setup) and the others with it.
+
 ## 6. Plan
 
 1. r4 completed and validated (Section 5.4). Next: same setup for HHC-2, HHC-3 and the RHC at T = 1.2.
->>>>>>> Stashed changes
 2. Check the Explicit run against the energy gates; extract the response through the plug-rotation event.
 3. Extract r1 (to 12.2%) and r2 (to 6.8%) for the report to Lomazzi; overlay them.
 4. If HHC-1 runs through: write the HHC-2 and HHC-3 run scripts on the same pattern (fillet decision carries over).
@@ -448,11 +447,7 @@ abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   
 
 | # | Item | Owner |
 |---|---|---|
-<<<<<<< Updated upstream
-| 1 | Run r4 (350 mm/s, about 6 h) and report | Dinendra |
-=======
 | 1 | r4 done; decide next: HHC-2, HHC-3 and RHC (T = 1.2) with the r4 setup | Dinendra / Lomazzi |
->>>>>>> Stashed changes
 | 1a | Fix the constants in `E:\temporary\extract_results.py` (H 57.1629, W 56.2050, GAP_TOP 0.0, MASS_T 2.6576028e-06) | Dinendra |
 | 1b | Compare r1 and r3 deformed shapes at about 10% strain (r3 frame 50) | Dinendra |
 | 2 | Extract r1 (to 12.2%) and r2 (to 6.8%) for the report to Lomazzi | Dinendra |
@@ -469,11 +464,10 @@ abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   
 | 12a | Run the data check from the command line only (r2's was started from the CAE Job Manager by accident; harmless) | Dinendra |
 | 13 | High system time (r1 46%, r2 52% of CPU): possibly disk I/O; check if run time becomes a problem | Dinendra / Claude |
 | 14 | Validation against experiment: nothing validated yet | both |
-<<<<<<< Updated upstream
-=======
 | 15 | Ask Lomazzi (meeting 15 December): RHC rerun at T = 1.2; density strategy; Explicit for all specimens; strain definition of his test; coupon curves; a stress-relaxation hold for the Prony series; printability | Dinendra |
+| 17 | Send the STL files to Lomazzi; agree print orientation and whether HHC-2/3's 0.44 mm slots print | Dinendra |
+| 18 | When the material card arrives: update the material in the run scripts and rerun | Dinendra / Claude |
 | 16 | Check the local strains (LE max) at the slot corners in r4's last frame against the coupon test range | Dinendra / Claude |
->>>>>>> Stashed changes
 
 ---
 
