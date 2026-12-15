@@ -588,11 +588,11 @@ def b_output():
                          sectionPoints=DEFAULT, rebar=EXCLUDE)
     m.historyOutputRequests['H-Output-1'].setValues(
         variables=('ALLAE', 'ALLIE', 'ALLKE', 'ALLSE', 'ALLVD', 'ALLDC', 'ALLFD', 'ALLWK', 'ETOTAL'),
-        numIntervals=HIST_INTERVALS, timeMarks=OFF)
+        numIntervals=HIST_INTERVALS)
     for tag in ('TOP', 'BOT'):
         m.HistoryOutputRequest(name='H-Output-' + tag, createStepName='Step-1',
             region=a.sets['RP_' + tag], variables=('U1', 'U2', 'RF1', 'RF2'),
-            numIntervals=HIST_INTERVALS, timeMarks=OFF, sectionPoints=DEFAULT, rebar=EXCLUDE)
+            numIntervals=HIST_INTERVALS, sectionPoints=DEFAULT, rebar=EXCLUDE)
 run('output requests (energies incl. ALLAE, ALLDC, ALLVD; platen U and RF)', b_output)
 
 
