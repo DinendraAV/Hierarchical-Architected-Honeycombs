@@ -1,6 +1,6 @@
 # Handoff: Hierarchical Honeycomb Journal Paper (numerical side)
 
-Last updated: 9 December 2026: Explicit run 3 settings agreed and script `HHC1_planestrain_tie_exp_r3.py` written; not yet run.
+Last updated: 15 December 2026: Explicit r3 interrupted at 14.0% strain; field frames to 13.8% extracted (energies lost). r4 with faster loading proposed. New run-agnostic extraction and plotting scripts (v2), strain on specimen height.
 First prepared: 7 December 2026. Covers everything from the start of the project (October 2026).
 
 Master copy: project docs, `claude/handoff.md`. It is updated after every run is checked, whether the run completed or failed (Section 9).
@@ -16,7 +16,7 @@ Tags: [Certain] = read from run files, scripts or the repo. [Likely] = inference
 1. **Baseline analysis setup is fixed.** Prof. Lomazzi chose run `PS_v5_C30_tie_t161_ctrl_12` (RHC, closed core, TIE platens, Abaqus/Standard implicit dynamic quasi-static, contact stabilization on core self-contact). It is the default for every run of every HHC specimen. Only the mesh (geometry dependent) differs. (Decided 7 December.)
 2. **HHC-1 failed twice in implicit** (Section 5). r1 (sharp corners) stopped at 12.3% strain at a real buckling mode: the user confirmed the **plug rotates on its spokes** in the r1 .odb. r2 (0.05 mm corner fillets) stopped at 6.8% from a **meshing error**: the fillet arcs were seeded like straight edges and produced 3,973 elements under 0.03 mm (smallest 0.0047 mm).
 3. **Inference:** implicit quasi-static cannot pass the plug-rotation bifurcation at about 12% strain in the perfect geometry. [Likely]
-4. **Decision (9 December, user): run HHC-1 directly in Abaqus/Explicit**, without changing geometry (locked r1 design, sharp corners), material, friction, TIE or BCs. Explicit needs a different element (CPE4R), mass scaling and a shorter step time. The RHC is not rerun in Explicit for now (user's call). Settings agreed and script written (Section 5.3); not yet run.
+4. **Decision (9 December, user): run HHC-1 directly in Abaqus/Explicit**, without changing geometry (locked r1 design, sharp corners), material, friction, TIE or BCs. Explicit needs a different element (CPE4R), mass scaling and a shorter step time. The RHC is not rerun in Explicit for now (user's call). Run 3 (Section 5.3) **passed the 12% plug-rotation point that stopped implicit r1** and reached 14.0% strain before being interrupted from outside (no Abaqus error). Results to 13.8% are in the .odb; restart point at 13.8%.
 5. **HHC-2 and HHC-3 have no run script yet.** They follow once HHC-1 runs through; the same instability is expected there.
 6. **Still unresolved** (Section 7): the baseline RHC is at T = 1.608 / 30% density while the HHC host is at T = 1.2 and HHC-1 is at 65.5% (with plates). The HHC-1 curve is not a like-for-like comparison with the baseline curve.
 
@@ -98,10 +98,20 @@ Undamped reference `PS_v5_C30_tie_t161_ctrl` aborted at 38.02% strain; curves id
 
 ### 2.4 Extraction
 
+**From 15 December: `extract_results_v2.py` and `plot_results_v2.py`** (in `E:\temporary`; to be committed to `Codes/`). Run-agnostic: nothing to edit per run.
 ```
-abaqus python extract_results.py <job>.odb
+abaqus python extract_results_v2.py <job>.odb            (closed core; add --plate 0 for an open core)
+python plot_results_v2.py <job> [<job2> ...] [--strain lattice]
 ```
-with `H`, `W`, `GAP_TOP = 0.0`, `MASS_T` set per run (baseline: H = 57.1577, W = 56.608, MASS_T = 1.2265560E-06). Outputs `<job>_history.csv` and `<job>_lateral.csv`; `plot_results.py` plots them.
+- Reads width, specimen height, gaps, depth, density and mass from the .odb; Standard or Explicit; history output, or the field frames when the history is missing (killed Explicit runs), plus the Explicit .sta for kinetic and total energy.
+- **Strain convention (agreed 15 December):** primary strain = compression / **specimen height including the plates** (59.1629 mm for the HHCs), matching the test. Lattice strain is measured from the plate–lattice interface nodes in every field frame (exact), else rescaled and flagged.
+- Drops diverged points (|value| ≥ 1e20). CSV headers record solver, data source, heights, gaps, mass and the lattice-strain method.
+- Plots: force–compression (specimen strain on top), stress–strain, energies (log), energy ratios with the 5% line, effective Poisson ratio; several runs overlaid.
+- Tested 15 December against a mock .odb with known answers (mass, specimen and lattice strain, plate shortening, dropped point, Poisson ratio), in history and frames modes; **not yet run on a real .odb**.
+- **First real use, 15 December (r1 and r3) — works.** Mass 2.6576 g, interface nodes 175 + 155, r1 history (1 diverged point dropped), r3 field frames + .sta. In specimen strain: work to 5% r1 88.18 / r3 87.85 mJ; to 10% r1 355.82 / r3 349.67 mJ (0.1339 / 0.1316 J/g); r1 ends at 11.92% specimen (12.34% lattice), r3 at 13.37% (13.85%). r1 AE/IE max 1.62%, SD/IE 1.13%; r3 KE/work max 0.19% (from 0.5% strain), about 1e-5 past 6%. Effective Poisson ratio 0.38 for both to about 6.5% specimen strain, then falls, earlier and faster in r3 (0.22 at 13.4%) than r1 (0.28 at 11.9%). Plots: `HHC1_r1_vs_r3_*.png` in `E:\temporary`. The user's Windows Python has no matplotlib (`python -m pip install matplotlib`).
+- Numbers in this file from before 15 December (baseline knee 10%, densification 50.2%, r1 and r3 strains) are **lattice strains**; re-extract with v2 before any table in the paper.
+
+Old scripts, kept for reproducing earlier numbers: `abaqus python extract_results.py <job>.odb` with `H`, `W`, `GAP_TOP`, `MASS_T` edited per run (baseline: H = 57.1577, W = 56.608, MASS_T = 1.2265560E-06); `plot_results.py` plots its CSVs. The copy in `E:\temporary` still has old constants (H 57.1577, W 56.0, GAP_TOP 0.05).
 
 ### 2.5 What the baseline still lacks
 
@@ -261,7 +271,7 @@ Script `HHC1_planestrain_tie_r2.py`. The data check was run from the CAE Job Man
 - An earlier version of this entry read r2 as the same bifurcation as r1 in another cell; that reading was wrong and is withdrawn.
 - Usable results: the r2 .odb (429 MB) holds the response to 6.8% strain. MASS_T = 2.6593218E-06, H = 57.1629, W = 56.2050, GAP_TOP = 0.0. Not yet extracted. Overlaying r1 and r2 up to 6.8% would show whether the fillet changed the pre-buckling response (expected: negligible).
 
-### 5.3 Run 3: `HHC1_planestrain_tie_exp_r3`, Abaqus/Explicit — script ready, NOT YET RUN
+### 5.3 Run 3: `HHC1_planestrain_tie_exp_r3`, Abaqus/Explicit (9–10 December 2026) — INTERRUPTED at 14.0% strain, recoverable
 
 **Decision (user):** run HHC-1 directly in Explicit, keeping geometry, material, friction, TIE, BCs and travel. If HHC-1 runs, the RHC is expected to run too, so no RHC Explicit run for now. The implicit options (imperfection, MODERATE_DISSIPATION) are set aside.
 
@@ -314,9 +324,74 @@ abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   
 
 **What to look for:** whether the plug rotation (about 12% strain in r1) passes without an energy event; the force–displacement curve against r1 up to 12% (should agree closely if inertia is small).
 
+**Outcome (status checked 15 December)** [Certain, from the .sta and the file list in `E:\temporary`]:
+
+| Item | Value |
+|---|---|
+| Data check | clean; 3 harmless warnings (hourglass section-control note, OP=NEW ignored for general contact, 1,061 distorted elements at the sharp corners) |
+| Added mass | **5.13%** for the whole run (my 0.9% estimate was low: Abaqus uses a smaller characteristic length for CPE4R) |
+| Started | 9 December, 05:28 UTC (10:56 local per the .sta) |
+| Last .sta line | 10 December, 00:43 UTC: increment 4,799,157, step time 0.1387 s = **14.0% nominal strain**, wallclock 18 h 46 min |
+| How it stopped | the .sta just ends: no error, no "completed" or "not completed" line, and the .lck file is still there. The job was stopped from outside Abaqus (PC shutdown, sleep, update or closed window) [Likely] |
+| Saved results | .odb (738 MB), 70 of 100 field frames, last at 0.13688 s = **13.8% strain**; history output to the stop |
+| Restart point | restart number 1 (overlay) at 0.13688 s; restart files (.abq 306 MB, .pac, .sel, .stt, .mdl, .prt) present |
+| Stable increment | 5e-8 s at the start; fell from about 7% strain (element 10701, 0.02 mm edge, spoke–plug corner, cell row 1, x = 44.6 mm) to 1.38e-8 s at 14% |
+| Kinetic energy | about 0.002 mJ throughout; largest spike 0.0062 mJ at 12.8% strain |
+| Total energy | −2.9e-4 mJ at 12.4% strain, step to −1.06e-3 mJ at 12.8%, then flat at about −1.1e-3 mJ |
+
+**Findings:**
+- **Explicit got past the point where implicit failed.** r1 stopped at 12.3%; r3 ran on to 14.0% with no instability. [Certain]
+- The small kinetic-energy spike and the step in total energy at about 12.8% strain coincide with the expected plug rotation. Both are tiny in absolute terms; they need to be compared with ALLIE from the .odb before the energy gates can be called passed. [Likely]
+- **The .odb history output is empty** (one point at t = 0): Abaqus/Explicit had not written its history when the job was killed. All energies (ALLIE, ALLAE, ALLDC, ALLVD) and the history RF/U are lost for r3. The 71 field frames survived. [Certain]
+- **ALLAE/ALLIE (hourglass) and ALLDC cannot be checked for r3.** Only a run that finishes gives them.
+- The falling stable increment at a sharp spoke–plug corner made the run slower than estimated: at the stop, about 16 h of wallclock remained to 20%.
+
+**Force–displacement from the field frames** (`extract_frames.py`, written 15 December, run by the user) [Certain]:
+
+| Strain | 0.5% | 2.6% | 4.6% | 6.7% | 8.7% | 9.7% | 11.8% | 12.8% | 13.8% |
+|---|---|---|---|---|---|---|---|---|---|
+| Top force (N per mm depth) | 5.6 | 29.0 | 53.5 | 78.5 | 99.6 | 104.8 | 113.4 | 116.9 | 122.4 |
+| Stress (MPa) | 0.10 | 0.52 | 0.95 | 1.40 | 1.77 | 1.86 | 2.02 | 2.08 | 2.18 |
+
+- Linear rise at about 11.5 to 12.2 N per 1% strain up to about 7%; **knee at about 8 to 9% strain (about 100 N, 1.8 MPa)**; slope then falls to 3.4 to 4.9 N per 1% between 9 and 12.8%, and rises again to 5.3 N per 1% from 12.8 to 13.8%. No load drop. [Certain]
+- Work done on the patch: 81.9 mJ to 5%, **328.3 mJ to 10%** (0.1235 J/g), 578.5 mJ to 13.8%.
+- **Inertia is negligible at 60 mm/s:** top and bottom platen forces agree within 0.64 N (0.5% of the peak); the curve is smooth (largest frame-to-frame second difference 0.75 N); kinetic energy in the .sta (at most 0.0062 mJ) is about 1e-5 of the work done; total energy −1.1e-3 mJ is about 2e-6 of it. [Certain]
+- The knee at 8 to 9% comes before r1's first negative eigenvalue (12.1%); the run-time slowdown also started near 7%, when the spoke–plug corner element began to collapse. Whether the knee is the plug rotation needs the deformed frames 40 to 60. [Likely]
+- Against the RHC baseline (not like-for-like, Section 7): energy to 10% 328.3 vs 54.7 mJ, per mass 0.1235 vs 0.0446 J/g.
+
+**r1 (implicit, 5 mm/min) against r3 (Explicit, 60 mm/s)** — r1 extracted 15 December with `extract_results.py`; the copy in `E:\temporary` still had old constants (H = 57.1577, W = 56.0, GAP_TOP = 0.05, RHC mass), so its printed summary is wrong. Values below recomputed from the raw U and RF columns with H = 57.1629, no gap, MASS_T = 2.6576028e-6; the last r1 history point (RF = 9.6e25 N, the diverged increment) excluded. [Certain]
+
+| Strain | 1% | 4% | 6% | 7% | 8% | 9% | 10% | 11% | 12% |
+|---|---|---|---|---|---|---|---|---|---|
+| r1 force (N) | 11.23 | 46.34 | 70.83 | 83.15 | 94.86 | 105.02 | 111.49 | 118.55 | 124.47 |
+| r3 force (N) | 11.19 | 46.16 | 70.48 | 82.66 | 93.61 | 101.47 | 106.19 | 110.67 | 114.10 |
+| r3 / r1 | 0.997 | 0.996 | 0.995 | 0.994 | 0.987 | 0.966 | 0.952 | 0.934 | 0.917 |
+
+- Work to 5 / 10 / 12%: r1 82.2 / 333.3 / 468.5 mJ (0.0309 / 0.1254 / 0.1763 J/g); r3 81.9 / 328.3 / 454.5 mJ.
+- r1 energy ratios at 12.3%: ALLAE/ALLIE 1.62%, ALLSD/ALLIE 1.13% (ALLIE 487.4 mJ).
+- **Up to 7% strain the two agree within 0.6%**: Explicit at 60 mm/s with CPE4R reproduces implicit at the real 5 mm/min with CPE4H. Strong evidence that the speed-up does not change the pre-knee response. [Certain]
+- **From about 8% r3 is softer, by 8.3% at 12%.** Inertia would make r3 stiffer, not softer, so the gap is not a rate effect. [Certain] Two candidates: (1) r3 takes the buckled (softer) branch near its real onset, while the implicit quasi-static operator's mass and damping terms keep r1's tangent positive definite past it (negative eigenvalues only at 12.1%), so r1 stays on the stiffer symmetric path [Likely]; (2) CPE4R hourglass or distortion-control softening at the collapsing spoke–plug corners [Possible; not checkable for r3, ALLAE lost]. Deciding evidence: r4's ALLAE/ALLIE and ALLDC/ALLIE, and the deformed shapes of r1 and r3 at about 10% (frame 50 in r3).
+
+**Next (proposed 15 December, awaiting the user's decision): r4 = r3 with faster loading, to finish within 8 h.**
+- User requirement: the run must complete in 8 h or less.
+- Proposal: **speed only, about 300 mm/s** (5 times r3), everything else identical, including mass scaling fixed at the beginning (5.13%). Estimated run time about 7 h to 20% strain, from r3's measured rate (35 h total at 60 mm/s). [Likely]
+- Why speed only and not updating mass scaling: with KE at about 1e-5 of the work, kinetic energy 25 times higher is still about 3e-4; updating mass scaling would add mass exactly at the collapsing corner elements, which are the critical region. [Likely]
+- Validation built in: r4 must reproduce r3's curve (60 mm/s) up to 13.8%, and r1's (implicit, true 5 mm/min) up to 12%. Top–bottom force balance and KE/IE checked from the r4 history.
+- r3 is not recovered; its frames serve as the 60 mm/s reference.
+
+### 5.4 Run 4: `HHC1_planestrain_tie_exp_r4`, Abaqus/Explicit at 350 mm/s — script ready (15 December), NOT YET RUN
+
+**Change vs r3 (only this):** platen speed 350 mm/s (r3: 60 mm/s). Chosen over the proposed 300 mm/s so the run ends before 19:30 the same day, for the meeting with Lomazzi. Everything else identical: r1 geometry with sharp corners, mesh, CPE4R enhanced, mass scaling fixed at the beginning (5e-8 s, 5.13% added mass), general contact, TIE, restart, double precision, travel 11.4326 mm (20% lattice, 19.3% specimen strain).
+
+- Step time 0.03766 s. The 0.01 s smooth velocity ramp is unchanged, so it now covers 1.75 mm (about 3% specimen strain), not 0.3 mm as in r3.
+- Estimated run time about 6 h (r3: 8.9e6 increments to 20% at 60 mm/s; at 350 mm/s about 1.5e6, at the measured 70 increments per second). [Likely]
+- Expected KE/work about 3e-4 (34 times r3's). [Likely]
+- **Checks:** reproduce r3 to 13.4% and r1 to 7.5% specimen strain; ALLAE/ALLIE and ALLDC/ALLIE from the history output; top–bottom force balance.
+- Run commands as for r3, with `exp_r4`. Extract with `extract_results_v2.py`, plot with `plot_results_v2.py HHC1_planestrain_tie_r1 HHC1_planestrain_tie_exp_r3 HHC1_planestrain_tie_exp_r4`.
+
 ## 6. Plan
 
-1. Build r3 in CAE, check the printout, data check, then run (Section 5.3).
+1. Run r4 (Section 5.4, 350 mm/s, about 6 h); compare with r1 and r3; check its energy ratios.
 2. Check the Explicit run against the energy gates; extract the response through the plug-rotation event.
 3. Extract r1 (to 12.2%) and r2 (to 6.8%) for the report to Lomazzi; overlay them.
 4. If HHC-1 runs through: write the HHC-2 and HHC-3 run scripts on the same pattern (fillet decision carries over).
@@ -337,7 +412,9 @@ abaqus job=HHC1_planestrain_tie_exp_r3 recover cpus=4 double=both interactive   
 
 | # | Item | Owner |
 |---|---|---|
-| 1 | Run r3 (Explicit, 20% strain) and report | Dinendra |
+| 1 | Run r4 (350 mm/s, about 6 h) and report | Dinendra |
+| 1a | Fix the constants in `E:\temporary\extract_results.py` (H 57.1629, W 56.2050, GAP_TOP 0.0, MASS_T 2.6576028e-06) | Dinendra |
+| 1b | Compare r1 and r3 deformed shapes at about 10% strain (r3 frame 50) | Dinendra |
 | 2 | Extract r1 (to 12.2%) and r2 (to 6.8%) for the report to Lomazzi | Dinendra |
 | 3 | Decide RHC re-baseline at D = 9.801, T = 1.2 | Dinendra / Lomazzi |
 | 4 | Decide equal-density strategy | Dinendra / Lomazzi |
