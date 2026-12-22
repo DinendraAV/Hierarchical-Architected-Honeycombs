@@ -17,7 +17,7 @@ Tags: [Certain] = read from run files, scripts or the repo. [Likely] = inference
 2. **HHC-1 failed twice in implicit** (Section 5). r1 (sharp corners) stopped at 12.3% strain at a real buckling mode: the user confirmed the **plug rotates on its spokes** in the r1 .odb. r2 (0.05 mm corner fillets) stopped at 6.8% from a **meshing error**: the fillet arcs were seeded like straight edges and produced 3,973 elements under 0.03 mm (smallest 0.0047 mm).
 3. **Inference:** implicit quasi-static cannot pass the plug-rotation bifurcation at about 12% strain in the perfect geometry. [Likely]
 4. **Decision (9 December, user): run HHC-1 directly in Abaqus/Explicit**, without changing geometry (locked r1 design, sharp corners), material, friction, TIE or BCs. Explicit needs a different element (CPE4R), mass scaling and a shorter step time. The RHC is not rerun in Explicit for now (user's call). Run 3 (Section 5.3) **passed the 12% plug-rotation point that stopped implicit r1** and reached 14.0% strain before being interrupted from outside (no Abaqus error). Results to 13.8% are in the .odb; restart point at 13.8%.
-5. **HHC-1 r4 (Explicit, 350 mm/s) completed and passed every gate (5.4).** **HHC-2 r1 with the exact r4 setup completed (17 December, 4 h 45 min, 20% lattice strain; 5.7)**: all gates pass, but ALLAE/ALLIE ends at 4.97%, rising. Per unit mass HHC-2 absorbs within 1.5 to 2.5% of HHC-1 to 19% strain. **HHC-2 r2 (10% mesh pilot, global seed 0.25 mm; 5.8) completed: the mesh barely changed (+0.9% elements), so ALLAE/ALLIE barely moved (2.72 → 2.66% at 9.66%).** EASEDEN (18 December) puts the hourglass energy at the spoke–host-wall junctions at the hole corners and along the spokes; the top 1% of elements hold 52% of it. **HHC-2 r3 (spoke edges 0.10 mm, 20%; 5.9) lowered ALLAE/ALLIE only from 4.97 to 4.66% at the end; force within 1.4% of r1, so the response is mesh-insensitive.** **HHC-2 r4 (CPE6M; 5.10) completed: ALLAE/ALLIE 1.17% at the end, force 1.5 to 4.5% below CPE4R, same curve shape, but 118% added mass and about 16 h.** **Next (user, 22 December): HHC-3 with the CPE4R setup (5.11). r1 uses a 3.5e-8 s mass-scaling target, lowered from 5e-8 s after a first data check gave 22.6% added mass; not yet run.**
+5. **HHC-1 r4 (Explicit, 350 mm/s) completed and passed every gate (5.4).** **HHC-2 r1 with the exact r4 setup completed (17 December, 4 h 45 min, 20% lattice strain; 5.7)**: all gates pass, but ALLAE/ALLIE ends at 4.97%, rising. Per unit mass HHC-2 absorbs within 1.5 to 2.5% of HHC-1 to 19% strain. **HHC-2 r2 (10% mesh pilot, global seed 0.25 mm; 5.8) completed: the mesh barely changed (+0.9% elements), so ALLAE/ALLIE barely moved (2.72 → 2.66% at 9.66%).** EASEDEN (18 December) puts the hourglass energy at the spoke–host-wall junctions at the hole corners and along the spokes; the top 1% of elements hold 52% of it. **HHC-2 r3 (spoke edges 0.10 mm, 20%; 5.9) lowered ALLAE/ALLIE only from 4.97 to 4.66% at the end; force within 1.4% of r1, so the response is mesh-insensitive.** **HHC-2 r4 (CPE6M; 5.10) completed: ALLAE/ALLIE 1.17% at the end, force 1.5 to 4.5% below CPE4R, same curve shape, but 118% added mass and about 16 h.** **Next (user, 22 December): HHC-3 with the CPE4R setup (5.11). r1 uses a 3.5e-8 s mass-scaling target, lowered from 5e-8 s after a first data check gave 22.6% added mass; completed to 20%. ALLAE/ALLIE passes 5% at 12.6% specimen strain and ends at 6.30%. Energy per mass of HHC-1, 2 and 3 agrees within 1.7% at the end: no ranking.** Next proposed: the RHC at T = 1.2 with the same setup.
 6. **Still unresolved** (Section 7): the baseline RHC is at T = 1.608 / 30% density while the HHC host is at T = 1.2 and HHC-1 is at 65.5% (with plates). The HHC-1 curve is not a like-for-like comparison with the baseline curve.
 7. **Print material (17 December): Formlabs Flexible 80A Resin V2**, an SLA photopolymer elastomer, not a TPU [Certain, Formlabs product page]. The placeholder neo-Hookean (E = 67 MPa, from the TPU 95A datasheet) stays until Lomazzi's material card (his instruction). Feature sizes sit below Formlabs' design limits for this resin (Section 8, item 11).
 
@@ -670,7 +670,7 @@ abaqus job=HHC2_planestrain_tie_exp_r1 recover cpus=4 double=both interactive   
 ```
 Gates as r4: KE/IE < 5%, ALLAE/IE < 5% and never negative, |ETOTAL|/IE < 1%, ALLDC and ALLVD small. Extract with `abaqus python extract_results_v2.py HHC2_planestrain_tie_exp_r1.odb`; compare with `plot_results_v2.py HHC1_planestrain_tie_exp_r4_trimmed HHC2_planestrain_tie_exp_r1`.
 
-### 5.11 HHC-3 run 1: `HHC3_planestrain_tie_exp_r1`, Abaqus/Explicit at 350 mm/s, CPE4R, mass-scaling target 3.5e-8 s (22 December) — NOT YET RUN
+### 5.11 HHC-3 run 1: `HHC3_planestrain_tie_exp_r1`, Abaqus/Explicit at 350 mm/s, CPE4R, mass-scaling target 3.5e-8 s (22 December) — COMPLETED to 20% lattice strain; hourglass energy exceeds the 5% gate from 12.6% specimen strain (6.30% at the end)
 
 **Decision (user, 22 December):** go on to HHC-3 with the CPE4R setup of HHC-1 r4 / HHC-2 r1. HHC-1 r5 (CPE6M) is not run for now.
 
@@ -696,6 +696,34 @@ Gates as r4: KE/IE < 5%, ALLAE/IE < 5% and never negative, |ETOTAL|/IE < 1%, ALL
 **Decision (user, 22 December): `DT_TARGET = 3.5e-8` s in r1;** same geometry and mesh. Added mass about 6.5%, in line with HHC-1 and HHC-2; run time about 6 h if the stable increment develops as in HHC-2 r1 [Likely]. The target only sets the smallest accepted increment and hence the artificial mass; it does not change speed, step time, material or strain, and does not affect hourglass energy. The paper should report the target and the added mass per specimen.
 - Before rebuilding, delete or move the old `HHC3_planestrain_tie_exp_r1.*` files (5.0e-8 s data check) from `E:\temporary`; otherwise the script names the new model and job `_r1_2`.
 - **Rebuild and data check at 3.5e-8 s (22 December)** [Certain, user's printouts]: job name `HHC3_planestrain_tie_exp_r1` (no `_2`), same mesh (146,400 elements, 544 with mesh warnings, 0 failed), no initial overclosures, initial stable increment 3.5e-8 s, **added mass 6.474%** (estimated 6.5%). Cleared to `continue`.
+
+**Outcome (22 December)** [Certain, from the .sta and .msg; .sta compared with HHC-1 r4 and HHC-2 r1 in a script]:
+- "THE ANALYSIS HAS COMPLETED SUCCESSFULLY" in one uninterrupted job (no recover), 1,410,339 increments (estimated 1.42e6), added mass 6.474%, no errors in the .msg, .odb 0.996 GB with 100 field frames.
+- **Computing time 21,298 s (5 h 55 min), but wallclock 41,598 s (11 h 33 min)**: about 5.6 h with no computing, probably the PC asleep or suspended [Likely]. The results are not affected.
+- Stable increment 3.39e-8 s at 3%, 3.12e-8 s at 10%, 3.02e-8 s at 15%, then falls at 15 to 16% specimen strain (1.75e-8 s at 16%), 1.14e-8 s at the end. The fall starts at about 7 to 8% in HHC-1, 14 to 15% in HHC-2 and 15 to 16% in HHC-3.
+- Kinetic energy 0.057 mJ to 8%, max 0.158 mJ at 13.75% (HHC-1 0.149 at 12.4%, HHC-2 0.179 at 11.3%). ETOTAL −0.0082 mJ at the end.
+
+**Extraction and comparison of the three HHCs (22 December, user's printout and the results CSVs)** [Certain]:
+- History complete (1,001 points). End 19.32% specimen / 19.99% lattice; 142.8 N (2.540 MPa), still rising, no force drop above 0.5 N; mass 2.42988 g; force balance 1.06 N; ALLIE 969.9 mJ, work 975.6 mJ.
+- Gates: ALLKE/ALLIE at most 0.21% after 3% strain (2.06% in the ramp); ALLDC 3.7e-5; ALLVD 1.9e-4; ETOTAL −0.008 mJ. **ALLAE/ALLIE FAILS the 5% gate: 2.5% at 0.5%, 2.7% at 5%, 4.0% at 10%, crosses 5% at 12.62% specimen / 13.05% lattice strain, 6.30% at the end.** Under the 10% limit allowed only if defended.
+
+| Specimen strain | 5% | 10% | 12% | 15% | 19.3% |
+|---|---|---|---|---|---|
+| Force HHC-1 / 2 / 3 (N) | 60.4 / 55.1 / 52.3 | 107.8 / 104.1 / 100.6 | 115.5 / 111.4 / 109.5 | 132.3 / 124.5 / 120.6 | 166.2 / 149.9 / 142.5 |
+| Force per mass (N/g) | 22.7 / 21.8 / 21.5 | 40.6 / 41.2 / 41.4 | 43.5 / 44.1 / 45.1 | 49.8 / 49.3 / 49.6 | 62.5 / 59.4 / 58.7 |
+| ALLIE per mass (J/g) | 0.0331 / 0.0319 / 0.0315 | 0.1315 / 0.1283 / 0.1270 | 0.1812 / 0.1786 / 0.1782 | 0.2627 / 0.2601 / 0.2616 | 0.4033 / 0.3967 / 0.3983 |
+| ALLAE/ALLIE (%) | – / 1.91 / 2.69 | 2.68 / 2.86 / 3.97 | 3.29 / 3.70 / 4.85 | 3.73 / 4.36 / 5.49 | 4.29 / 4.97 / 6.30 |
+
+(HHC-1 at 5% from r3 at 60 mm/s, with work instead of ALLIE: r4's early history is lost.)
+
+**Findings:**
+- **Energy per mass is the same for the three levels within 1.7% at the end and 3.4% at 10%.** Element choice alone moved HHC-2 by about 2% (5.10), so no ranking can be claimed. With the hourglass energy removed, the end values are 0.386 / 0.377 / 0.373 J/g (3.3% spread). To 20% strain, extra hierarchy gives no measurable gain in energy per mass with this material.
+- Total force falls with level, mostly from the lower mass (2.658 / 2.524 / 2.430 g). Per mass, HHC-3 carries slightly more just after the knee (+3.7% over HHC-1 at 12%) and less at the end (−6%): the stiffening after about 14% is weaker at higher levels.
+- Hourglass share rises with level at every strain, already in the linear range: more thin webs in bending [Likely].
+- Not like for like with an RHC: no RHC run exists at T = 1.2 with this setup, and all values use the placeholder material.
+
+**Hourglass options for HHC-3 (to decide):** (a) accept to 20% and report 6.3% with the HHC-2 evidence (spoke refinement changed force by at most 1.4%; CPE6M lowered energy by about 2% and force by up to 4.5%) [recommended for now]; (b) quote HHC-3 only to 12.6% specimen strain; (c) rerun with CPE6M and a lower mass-scaling target. All HHC runs will be repeated with Lomazzi's material card, so (c) is better decided then.
+**Next proposed:** RHC at D = 9.801, T = 1.2 with the r4 setup, the missing reference.
 
 **Watch:** element count and mesh checks in the build printout; PERCENT CHNG MASS and the initial stable increment in the data check (stop and review above about 15%); ALLAE/ALLIE, which may pass 5% before 20% strain (HHC-2 r1 ended at 4.97%) [Guessing].
 
@@ -751,7 +779,7 @@ abaqus python scripts\extract_results_v2.py HHC3_planestrain_tie_exp_r1.odb
 | 17 | ~~Send the STL files to Lomazzi~~ done (17 December); agree print orientation | Dinendra |
 | 19 | HHC-2 r3 (5.9) done: spoke refinement lowered ALLAE/ALLIE only 4.97 → 4.66%; response unchanged (force within 1.4%) | done |
 | 20 | HHC-2 r4 (CPE6M) done (5.10). Decided 22 December: go on to HHC-3 with CPE4R; HHC-1 r5 not run for now | done |
-| 21 | HHC-3 r1 (5.11): data check clean at the 3.5e-8 s target (added mass 6.47%); run `continue`, then extract | Dinendra |
+| 21 | HHC-3 r1 done and compared (5.11). Decide: accept 6.3% hourglass energy for HHC-3 (recommended), limit it to 12.6% strain, or rerun; then the RHC at T = 1.2 | Dinendra / Lomazzi |
 | 18 | When the material card arrives: update the material in the run scripts and rerun | Dinendra / Claude |
 | 16 | Check the local strains (LE max) at the slot corners in r4's last frame against the coupon test range | Dinendra / Claude |
 
